@@ -6,6 +6,35 @@ All notable changes to this project are documented here. Versioning follows
 
 Since v26.10.23 this project uses [Date Versioning](https://datevers.ing) (`YY.MM.DD`, the UTC release date, with `-1`, `-2`… for later releases the same day); earlier releases used Semantic Versioning.
 
+## v26.11.29
+
+### Added
+
+- **The full icon set, built by one script**: `scripts/make-icons.php` (PHP GD, run by hand) builds `favicon.ico` (16, 32 and 48px), `apple-touch-icon.png` (180px on the dark theme's background), and the 32, 192 and maskable 512px PNGs from `assets/icon-512.png`. The new 32px PNG is the tab icon for browsers that prefer a PNG
+- **A local copy is never indexed**: `dev-server.py` sends `X-Robots-Tag: noindex, nofollow` on every response, adds `<meta name="robots">` to every page, and serves its own `robots.txt` that allows crawling but has no Sitemap line. The live site (the committed files) carries no noindex and keeps advertising the sitemap
+- **`--lan` for the dev server**: `./dev-server.sh --lan` (or `dev-server.bat --lan`) listens on your local network instead of this machine only, and prints the addresses to open on a phone or another device
+- `tests/test_environments.py`: the live `robots.txt` allows everything and has the Sitemap line, no listed page carries noindex, and a local copy answers every listed page, `/sitemap`, `/sitemap.xml` and the icon files with 200 and noindex, its `robots.txt` without a sitemap; plus the icon files' sizes
+- `--check` modes for `scripts/build-sitemap.py` and `scripts/build-head.py`, run in CI with `tests/version.sh`
+- **Branches**: work and releases happen on `test`, which goes to `staging` and then `main` (live) through pull requests. CONTRIBUTING.md's new "Branches and going live" section explains it, and CI runs on all three
+
+### Changed
+
+- **Every page's `<head>` carries five icon tags**, stamped with `?v=<version>` so browsers fetch new icons after a release: `favicon.ico`, the 32 and 192px PNGs, the Apple touch icon (with its 180x180 size) and the web manifest, in place of the 512px PNG tag. `scripts/build-head.py` writes them, on the 404 and redirect pages too, and `tests/test_head.py` checks them
+- **The sitemap page lists the pages in groups** (The site, Guides, About, Boring Legal Stuff, Finding your way), each card showing its address, with a link back home. `sitemap.xml`, the page and `robots.txt` are all built from the one `PAGES` list in `scripts/build-sitemap.py`, which now includes the sitemap itself; a page with uncommitted changes gets today's `<lastmod>`
+- **The web manifest opens the site as an app** (`"display": "standalone"`) when it's added to a home screen
+- CI runs the Python tests (`tests/test_head.py`, `tests/test_sitemap.py`, `tests/test_dev_server.py` and the new one), which it didn't before
+- `commit.sh` and `commit.bat` refuse to run on `main` or `staging`, and print the push and pull-request commands for the test -> staging -> main flow
+- The `?v=` stamps on the pages' logo and icon images follow this release (they were still at 1.9.2)
+
+### Fixed
+
+- **The legal pages no longer show a stray "Sitemap" link** above their text: the footer link had also been added next to each page's "Boring Legal Stuff" back link
+- **CI's HTML validation passes again**: it rejected the Discord embed's `discord:component-embed` id, which Discord requires; `.htmlvalidate.json` allows ids with a colon (`valid-id` in relaxed mode)
+
+### Removed
+
+- The old "Release flow" sections in `README.md` and `CONTRIBUTING.md`, which still described Semantic Versioning; CONTRIBUTING.md's Versioning section has the steps
+
 ## v26.10.26
 
 ### Security

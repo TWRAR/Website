@@ -18,10 +18,11 @@
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../assets/site-banner.css">
 <!-- favicons -->
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="icon" href="/favicon.ico?v=26.11.29" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v=26.11.29">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=26.11.29">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=26.11.29">
+<link rel="manifest" href="/site.webmanifest?v=26.11.29">
 <!-- /favicons -->
 <!-- discord -->
 <script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":14427686,"components":[{"type":9,"components":[{"type":10,"content":"-# [TWRAR](https://twrar.stuxie.dev/)\n## [Sitemap](https://twrar.stuxie.dev/sitemap)\nEvery page on this site, with a link to the XML version."}],"accessory":{"type":11,"media":{"url":"https://twrar.stuxie.dev/assets/icon.png"}}},{"type":1,"components":[{"type":2,"style":5,"label":"Open","url":"https://twrar.stuxie.dev/sitemap"},{"type":2,"style":5,"label":"TWRAR home","url":"https://twrar.stuxie.dev/"}]}]}}</script>
@@ -34,7 +35,7 @@
 <header class="site-header">
   <div class="container header-inner">
     <a href="/" class="brand">
-      <img src="../assets/logo.png?v=1.9.2" alt="TWRAR" class="brand-logo">
+      <img src="../assets/logo.png?v=26.11.29" alt="TWRAR" class="brand-logo">
     </a>
     <nav class="site-nav" id="site-nav">
       <a href="/#features">Features</a>
@@ -70,6 +71,8 @@
 
   <section class="section">
     <div class="container">
+      <a href="/" class="legal-back">&larr; Home</a>
+      <h2 class="sitemap-group">The site</h2>
       <div class="legal-grid">
         <a href="/" class="legal-card">
           <span class="url">https://twrar.stuxie.dev/</span>
@@ -86,6 +89,19 @@
           <h3>Engine</h3>
           <p>How to install and use TWRAR — record steps with the GUI, save them as a YAML profile, and replay them from the GUI.</p>
         </a>
+        <a href="/steam" class="legal-card">
+          <span class="url">https://twrar.stuxie.dev/steam</span>
+          <h3>Steam artwork</h3>
+          <p>Custom Steam library artwork for TWRAR — grid capsules, hero, and logo, ready to apply to your non-Steam game shortcut.</p>
+        </a>
+        <a href="/assets/steam" class="legal-card">
+          <span class="url">https://twrar.stuxie.dev/assets/steam</span>
+          <h3>Steam artwork download</h3>
+          <p>Download the TWRAR Steam library artwork set (grid capsules, hero, logo).</p>
+        </a>
+      </div>
+      <h2 class="sitemap-group">Guides</h2>
+      <div class="legal-grid">
         <a href="/guides" class="legal-card">
           <span class="url">https://twrar.stuxie.dev/guides</span>
           <h3>Guides</h3>
@@ -121,21 +137,17 @@
           <h3>Developer Guide</h3>
           <p>Running the TWRAR website locally to work on it: cloning alongside the Engine, the dev server, and dev mode.</p>
         </a>
-        <a href="/steam" class="legal-card">
-          <span class="url">https://twrar.stuxie.dev/steam</span>
-          <h3>Steam artwork</h3>
-          <p>Custom Steam library artwork for TWRAR — grid capsules, hero, and logo, ready to apply to your non-Steam game shortcut.</p>
-        </a>
-        <a href="/assets/steam" class="legal-card">
-          <span class="url">https://twrar.stuxie.dev/assets/steam</span>
-          <h3>Steam artwork download</h3>
-          <p>Download the TWRAR Steam library artwork set (grid capsules, hero, logo).</p>
-        </a>
+      </div>
+      <h2 class="sitemap-group">About</h2>
+      <div class="legal-grid">
         <a href="/changelogs" class="legal-card">
           <span class="url">https://twrar.stuxie.dev/changelogs</span>
           <h3>Changelogs</h3>
           <p>Full version history for TWRAR Engine and TWRAR Website.</p>
         </a>
+      </div>
+      <h2 class="sitemap-group">Boring Legal Stuff</h2>
+      <div class="legal-grid">
         <a href="/legal" class="legal-card">
           <span class="url">https://twrar.stuxie.dev/legal</span>
           <h3>Boring Legal Stuff</h3>
@@ -171,6 +183,9 @@
           <h3>Opt-Out Preferences</h3>
           <p>There&#x27;s nothing sold, so nothing to opt out of.</p>
         </a>
+      </div>
+      <h2 class="sitemap-group">Finding your way</h2>
+      <div class="legal-grid">
         <a href="/sitemap" class="legal-card">
           <span class="url">https://twrar.stuxie.dev/sitemap</span>
           <h3>Sitemap</h3>
@@ -186,7 +201,7 @@
   <div class="container footer-inner">
     <div class="footer-brand">
       <a href="/" class="footer-brand-link">
-        <img src="../assets/icon.png?v=1.9.2" alt="" class="footer-icon">
+        <img src="../assets/icon.png?v=26.11.29" alt="" class="footer-icon">
         <span>TWRAR</span>
       </a>
       <p class="footer-tagline">The Website Recorder And Replayer</p>

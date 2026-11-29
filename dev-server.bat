@@ -1,6 +1,8 @@
 @echo off
 REM TWRAR Website - Local dev server (Windows)
-REM Usage: dev-server.bat [port] [--no-dev-mode]
+REM Usage: dev-server.bat [port] [--no-dev-mode] [--lan]
+REM   --lan           listen on 0.0.0.0 so phones and other devices on your
+REM                   network can open it (the URLs are printed at startup)
 REM   port            default: 8000
 REM   --no-dev-mode   serve pages untouched, matching production
 REM
