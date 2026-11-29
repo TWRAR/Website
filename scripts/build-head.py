@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Write the shared <head> blocks into every page: the favicon tags and the Discord component embed.
 
-Run from anywhere: python scripts/build-head.py   (re-run after changing a page's <title> or description)
+Run from anywhere: python scripts/build-head.py   (re-run after changing a page's <title> or description,
+                                                    after adding a page and after bumping VERSION.md)
+             python scripts/build-head.py --check   (exit 1 if a page is out of date)
 Each page gets two marker-delimited blocks just before </head>, rewritten in place on every run:
-  <!-- favicons --> ... <!-- /favicons -->   on every page (including the 404 and redirect stubs)
+  <!-- favicons --> ... <!-- /favicons -->   on every page (including the 404 and redirect stubs): the five
+                                              icon tags, stamped ?v=<VERSION.md> so a release's icons are
+                                              fetched fresh (scripts/make-icons.php builds the files)
   <!-- discord -->  ... <!-- /discord -->    a <script id="discord:component-embed"> custom link preview,
                                               on real pages only (not the 404 or redirect stubs)
-Old hand-written <link rel="icon"> / "shortcut icon" tags are removed.
+Old hand-written <link rel="icon"> / "shortcut icon" / apple-touch-icon / manifest tags are removed.
 
 Copyright (c) StuxieDev. All Rights Reserved.
 """
@@ -25,12 +29,22 @@ MAX_BYTES = 3000
 SKIP_DIRS = {".git", "node_modules", "fontawesome", "__pycache__"}
 NO_EMBED = {"404.html", "changelog.html", "assets/steam.html"}  # error page and redirect stubs
 
-FAVICON_BLOCK = """<!-- favicons -->
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<!-- /favicons -->"""
+FAVICON_TAGS = [
+    '<link rel="icon" href="/favicon.ico?v={v}" sizes="48x48">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v={v}">',
+    '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v={v}">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={v}">',
+    '<link rel="manifest" href="/site.webmanifest?v={v}">',
+]
+
+
+def version():
+    return (ROOT / "VERSION.md").read_text(encoding="utf-8").strip()
+
+
+def favicon_block():
+    v = version()
+    return "<!-- favicons -->\n" + "\n".join(t.format(v=v) for t in FAVICON_TAGS) + "\n<!-- /favicons -->"
 
 
 def discord_md(s):
@@ -100,8 +114,8 @@ def build_page(rel, src):
     nl = "\r\n" if "\r\n" in src else "\n"
     text = src.replace("\r\n", "\n")
     text = re.sub(r"<!-- (favicons|discord) -->.*?<!-- /\1 -->\n?", "", text, flags=re.S)
-    text = re.sub(r'<link rel="(?:shortcut )?icon"[^>]*>\n', "", text)
-    blocks = FAVICON_BLOCK + "\n"
+    text = re.sub(r'<link rel="(?:shortcut icon|icon|apple-touch-icon|manifest)"[^>]*>\n', "", text)
+    blocks = favicon_block() + "\n"
     if rel not in NO_EMBED:
         blocks += discord_block(rel, text) + "\n"
     text = text.replace("</head>", blocks + "</head>", 1)
@@ -116,14 +130,22 @@ def pages():
 
 
 def main():
-    changed = 0
+    check = "--check" in sys.argv[1:]
+    stale = []
     for rel, p in pages():
         src = p.read_bytes().decode("utf-8")
         out = build_page(rel, src)
         if out != src:
-            p.write_bytes(out.encode("utf-8"))
-            changed += 1
-    print("updated %d page(s)" % changed)
+            stale.append(rel)
+            if not check:
+                p.write_bytes(out.encode("utf-8"))
+    if check:
+        if stale:
+            print("Out of date (run python scripts/build-head.py): " + ", ".join(stale))
+            return 1
+        print("Every page's <head> blocks are up to date.")
+        return 0
+    print("updated %d page(s)" % len(stale))
     return 0
 
 
