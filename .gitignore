@@ -3,3 +3,6 @@ dev-config.js
 
 # Python bytecode (dev-server.py / tests)
 __pycache__/
+
+# The site as published, built by scripts/build-site.py (pages.yml builds its own)
+_site/

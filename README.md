@@ -69,11 +69,12 @@ tests/test_environments.py # live robots/no noindex; local copy: pages, sitemap,
 tests/version.sh           # checks VERSION.md is a valid Date Version
 scripts/build-head.py      # writes the icon tags (?v=<version>) + Discord embed into every page's <head>
 scripts/build-sitemap.py   # PAGES list -> sitemap.xml, sitemap/index.html, robots.txt
+scripts/build-site.py      # copies only the live site's files into _site for pages.yml; --check in CI
 scripts/make-icons.php     # builds favicon.ico, apple-touch-icon.png and the PNG icons from icon-512.png
 sitemap/index.html         # /sitemap: every public page in groups, as cards (generated)
 sitemap.xml / robots.txt   # sitemaps.org sitemap; the live site's robots.txt (generated)
 .github/workflows/ci.yml  # runs the Node and Python tests, the generated-file checks and html-validate on every push/PR
-.github/workflows/pages.yml # deploys main to GitHub Pages
+.github/workflows/pages.yml # deploys main to GitHub Pages (only what scripts/build-site.py collects)
 .htmlvalidate.json        # html-validate config (allows the Discord embed id)
 
 dev-server.py             # local dev server shared by dev-server.sh/.bat (see Local development below)
@@ -118,6 +119,13 @@ hosted copy of its own. The `CNAME` file points the custom domain at GitHub Page
 remove it unless the domain setup is changing too. See
 [/guides/install](https://twrar.stuxie.dev/guides/install) for
 self-hosting elsewhere.
+
+Only the site itself is published: `scripts/build-site.py` copies the pages, their scripts, styles and
+assets, and the root files Pages and browsers ask for (`CNAME`, `robots.txt`, `sitemap.xml`, the icons,
+`site.webmanifest`) into `_site`, and the workflow uploads that folder. The commit and dev scripts,
+`scripts/`, `tests/`, the Markdown docs and the rest of the tooling stay in the repo. CI runs
+`python3 scripts/build-site.py --check`, which fails if a page in the sitemap's list or any file a
+page links to is missing from the build, or if a tooling file got in.
 
 ## Testing
 

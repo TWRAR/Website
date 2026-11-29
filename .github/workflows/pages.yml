@@ -28,8 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Only the site goes up, not the repo: scripts/build-site.py copies the pages, assets and the
+      # root files Pages needs into _site, leaving out the commit and dev scripts, scripts/, tests/,
+      # the Markdown docs and the rest of the tooling. CI runs it with --check on every push.
+      - name: Collect the site
+        run: python3 scripts/build-site.py
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
