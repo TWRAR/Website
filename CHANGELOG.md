@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Versioning follows
 
 Since v26.10.23 this project uses [Date Versioning](https://datevers.ing) (`YY.MM.DD`, the UTC release date, with `-1`, `-2`… for later releases the same day); earlier releases used Semantic Versioning.
 
+## v26.11.29-1
+
+### Added
+
+- **A check that the published site is complete and clean**: `python scripts/build-site.py --check` (run in CI) builds the published folder and fails if a page in the sitemap's `PAGES` list, `404.html`, `CNAME`, `robots.txt`, `sitemap.xml`, or any local file a page links to (`href`/`src`, CSS `url()`, the manifest's icons) is missing from it, or if a script, test, Python or Markdown file got in
+
+### Changed
+
+- The `?v=` stamps on every page's assets follow this release
+
+### Fixed
+
+- **The live site no longer publishes the repo's scripts, tests and tooling**: `.github/workflows/pages.yml` uploaded the whole repo, so `commit.sh`/`.bat`, `dev-server.*`, `scripts/`, `tests/`, `README.md`, `CONTRIBUTING.md` and the other Markdown files were all reachable on twrar.stuxie.dev. It now uploads `_site`, which `scripts/build-site.py` fills with only the tracked site files: the top-level pages, scripts and stylesheets, `assets/`, `guides/`, `legal/`, `sitemap/`, and `CNAME`, `favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`, `robots.txt` and `sitemap.xml`
+- **The Steam artwork guide's link preview image shows again**: its `og:image` and `twitter:image` still pointed at `/assets/steam/wide_cover.png`, which left this site in v1.8.3; they now use the Engine repo's copy, as the `/steam` page does
+
 ## v26.11.29
 
 ### Added
