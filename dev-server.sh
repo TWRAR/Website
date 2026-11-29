@@ -1,6 +1,8 @@
 #!/bin/bash
 # TWRAR Website - Local dev server
-# Usage: ./dev-server.sh [port] [--no-dev-mode]
+# Usage: ./dev-server.sh [port] [--no-dev-mode] [--lan]
+#   --lan           listen on 0.0.0.0 so phones and other devices on your
+#                   network can open it (the URLs are printed at startup)
 #   port            default: 8000
 #   --no-dev-mode   serve pages untouched, matching production
 #

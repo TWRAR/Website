@@ -54,7 +54,7 @@ guides/developer.html     # running this site locally (see Local development bel
 assets/icon.png           # copied from the Engine repo's assets/
 assets/logo.png
 assets/favicon.ico
-assets/icon-192.png, icon-512.png, icon-maskable-512.png   # manifest icons
+assets/icon-32.png, icon-192.png, icon-512.png, icon-maskable-512.png   # tab and manifest icons (icon-512 is the source)
 favicon.ico / apple-touch-icon.png / site.webmanifest   # favicon set, linked from every page
 assets/steam.html         # /assets/steam — redirects to the Engine's TWRAR Steam assets zip
 assets/steam/*.png        # generated Steam library artwork (6 files), copied from the
@@ -64,10 +64,17 @@ assets/fontawesome/       # Font Awesome Free (vendored, self-hosted — see its
 tests/changelogs.test.js  # node:test unit tests for changelogs.js
 tests/releases.test.js    # node:test unit tests for releases.js
 tests/versions.test.js    # node:test unit tests for versions.js
-tests/test_head.py         # checks the favicon tags and Discord embed in every page's <head>
+tests/test_head.py         # checks the five icon tags and Discord embed in every page's <head>
+tests/test_environments.py # live robots/no noindex; local copy: pages, sitemap, icons, noindex; icon sizes
 tests/version.sh           # checks VERSION.md is a valid Date Version
-scripts/build-head.py      # writes the favicon tags + Discord embed into every page's <head> (re-run after editing a title/description)
-.github/workflows/ci.yml  # runs `node --test` and html-validate on every push/PR
+scripts/build-head.py      # writes the icon tags (?v=<version>) + Discord embed into every page's <head>
+scripts/build-sitemap.py   # PAGES list -> sitemap.xml, sitemap/index.html, robots.txt
+scripts/make-icons.php     # builds favicon.ico, apple-touch-icon.png and the PNG icons from icon-512.png
+sitemap/index.html         # /sitemap: every public page in groups, as cards (generated)
+sitemap.xml / robots.txt   # sitemaps.org sitemap; the live site's robots.txt (generated)
+.github/workflows/ci.yml  # runs the Node and Python tests, the generated-file checks and html-validate on every push/PR
+.github/workflows/pages.yml # deploys main to GitHub Pages
+.htmlvalidate.json        # html-validate config (allows the Discord embed id)
 
 dev-server.py             # local dev server shared by dev-server.sh/.bat (see Local development below)
 dev-server.sh             # Unix wrapper for dev-server.py
@@ -89,16 +96,25 @@ the site locally.
 
 Serves this folder at `http://127.0.0.1:8000` with a dev banner injected
 into every page, so it's obvious you're not looking at production. Pass
-`--no-dev-mode` to serve pages untouched instead:
+`--no-dev-mode` to serve pages untouched instead, and `--lan` to open it
+from a phone or another device on your network (the addresses are printed
+at startup):
 
 ```
 ./dev-server.sh --no-dev-mode
+./dev-server.sh --lan
 ```
+
+A local copy is never indexed: it sends `noindex, nofollow` on every
+response and its `robots.txt` has no sitemap.
 
 ## Deploying
 
-GitHub Pages is configured to serve from this repo's root on `main` — just
-push. The `CNAME` file points the custom domain at GitHub Pages; don't
+GitHub Pages deploys `main` (`.github/workflows/pages.yml`), which only
+changes through pull requests: work and releases happen on `test`, which goes
+to `staging` and then `main` (see
+[CONTRIBUTING.md](CONTRIBUTING.md#branches-and-going-live)). `staging` has no
+hosted copy of its own. The `CNAME` file points the custom domain at GitHub Pages; don't
 remove it unless the domain setup is changing too. See
 [/guides/install](https://twrar.stuxie.dev/guides/install) for
 self-hosting elsewhere.
@@ -113,29 +129,27 @@ required:
 
 ```
 node --test
+python -m unittest discover -s tests -p "test_*.py"
+bash tests/version.sh
 ```
+
+The Python tests check every page's icon tags and Discord embed, the icon
+files, the sitemap (page and XML, from the one `PAGES` list), and each
+environment: the committed (live) `robots.txt` advertises the sitemap with no
+noindex on any listed page, while a local copy served by `dev-server.py`
+answers every page with `noindex, nofollow` and a `robots.txt` without a
+sitemap.
 
 CI (`.github/workflows/ci.yml`) runs these tests and validates the
 top-level HTML pages with [html-validate](https://html-validate.org/) on
 every push and pull request.
 
-## Release flow
+## Versioning
 
-1. Update `CHANGELOG.md`.
-2. Bump `VERSION.md` (semantic versioning).
-3. Update `README.md` if structure changed.
-4. Bump the `?v=X.Y.Z` query string on every `logo.png`/`icon.png`/
-   `favicon.ico` reference across all pages (see `CONTRIBUTING.md`).
-5. Run `commit.bat` (or `commit.sh` on POSIX) - it commits everything
-   staged/unstaged as `Release vX.Y.Z` and tags `vX.Y.Z`, both read from
-   `VERSION.md`.
+This project is past its first stable release and uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ---
 
 *Written & Maintained by <img src="https://global.media.stuxie.dev/icon.png" height="14" alt="StuxieDev" valign="middle"> [StuxieDev](https://stuxie.dev).*
 
 *[A StuxieDev Project](https://projects.stuxie.dev)*
-
-## Versioning
-
-This project uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.

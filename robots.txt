@@ -1,3 +1,5 @@
+# The live site: crawl everything. Local copies (dev-server.py) serve their own robots.txt
+# without the Sitemap line, and send noindex, nofollow on every response.
 User-agent: *
 Allow: /
 

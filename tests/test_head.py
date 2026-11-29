@@ -43,12 +43,18 @@ class HeadTests(unittest.TestCase):
             src = p.read_bytes().decode("utf-8")
             self.assertEqual(bh.build_page(rel, src), src, rel + ": run python scripts/build-head.py")
 
-    def test_every_head_has_favicon_tags(self):
+    def test_every_head_has_the_five_icon_tags_at_this_version(self):
+        v = bh.version()
         for rel, p in self.pages:
             src = p.read_text(encoding="utf-8")
-            for needle in ('href="/favicon.ico" sizes="48x48"', 'rel="apple-touch-icon" href="/apple-touch-icon.png"',
-                           'rel="manifest" href="/site.webmanifest"', 'sizes="512x512"'):
-                self.assertIn(needle, src, rel)
+            head = src[:src.index("</head>")]
+            for needle in ('<link rel="icon" href="/favicon.ico?v=%s" sizes="48x48">' % v,
+                           '<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v=%s">' % v,
+                           '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=%s">' % v,
+                           '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=%s">' % v,
+                           '<link rel="manifest" href="/site.webmanifest?v=%s">' % v):
+                self.assertIn(needle, head, rel)
+            self.assertEqual(len(re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)"', head)), 5, rel)
             self.assertNotIn('rel="shortcut icon"', src, rel)
 
     def test_root_files_exist(self):
@@ -58,6 +64,7 @@ class HeadTests(unittest.TestCase):
             manifest = json.load(f)
         self.assertEqual(manifest["start_url"], "/")
         self.assertIn("maskable", [i.get("purpose") for i in manifest["icons"]])
+        self.assertEqual(manifest["display"], "standalone")
 
     def test_embeds(self):
         for rel, p in self.pages:

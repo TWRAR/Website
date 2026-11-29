@@ -9,10 +9,22 @@ CHANGELOG.md/VERSION.md show up here without pushing first - and defines
 window.TWRAR_DEV, which assets/site-banners.js uses to show the dev banner.
 Pass --no-dev-mode to fetch from GitHub instead, matching production (no
 banner, since dev-config.js is never written).
+
+The committed files are the live site's (only main is published, on GitHub Pages), so they carry
+no noindex and robots.txt advertises the sitemap. A local copy must never be indexed, so this
+server sends "X-Robots-Tag: noindex, nofollow" on every response, adds <meta name="robots"> to
+every page, and serves its own robots.txt that allows crawling (so crawlers can see the noindex)
+but leaves out the Sitemap line.
+
+Pass --lan to listen on all interfaces (0.0.0.0) instead of 127.0.0.1 only, so phones and other
+devices on your network can open it; the URLs to use are printed at startup.
 """
 import http.server
 import os
+import platform
+import re
 import socketserver
+import subprocess
 import sys
 
 WEB_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +38,35 @@ SIBLINGS = {
 # translate_path() must return a filesystem path; this one never exists, so a
 # rejected request falls through to the normal 404 handling.
 REJECTED_PATH = os.path.join(WEB_DIR, ".dev-server-rejected-path")
+
+NOINDEX = "noindex, nofollow"
+LOCAL_ROBOTS = (
+    "# A local copy of the TWRAR website. Every response here sends noindex, nofollow,\n"
+    "# so crawling is allowed (crawlers need to see that) but no sitemap is advertised.\n"
+    "User-agent: *\n"
+    "Allow: /\n"
+)
+
+
+def add_noindex_meta(body):
+    """Put <meta name="robots" content="noindex, nofollow"> at the top of an HTML page's <head>."""
+    return re.sub(rb"<head>", b'<head>\n<meta name="robots" content="' + NOINDEX.encode() + b'">', body, count=1, flags=re.I)
+
+
+def lan_addresses():
+    """This machine's IPv4 addresses, minus loopback (ipconfig on Windows, ifconfig on macOS, hostname -I on Linux)."""
+    system = platform.system()
+    if system == "Windows":
+        cmd, pattern = ["ipconfig"], r"IPv4[^:]*:\s*([0-9.]+)"
+    elif system == "Darwin":
+        cmd, pattern = ["ifconfig"], r"inet ([0-9.]+)"
+    else:
+        cmd, pattern = ["hostname", "-I"], r"(\d+\.\d+\.\d+\.\d+)"
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [ip for ip in dict.fromkeys(re.findall(pattern, out)) if not ip.startswith("127.")]
 
 
 def resolve_sibling_path(real_dir, rest):
@@ -47,15 +88,18 @@ def resolve_sibling_path(real_dir, rest):
 def parse_args(argv):
     port = 8000
     dev_mode = True
+    host = "127.0.0.1"
     for a in argv:
         if a == "--no-dev-mode":
             dev_mode = False
+        elif a == "--lan":
+            host = "0.0.0.0"
         elif a.isdigit():
             port = int(a)
         else:
             print("Unknown option: %s" % a, file=sys.stderr)
             sys.exit(1)
-    return port, dev_mode
+    return port, dev_mode, host
 
 
 def write_dev_config(dev_mode, port):
@@ -80,8 +124,36 @@ def write_dev_config(dev_mode, port):
 
 
 class DevHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".webmanifest": "application/manifest+json",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
+
+    def end_headers(self):
+        # A local copy is never indexed, whatever it serves (pages, files, errors).
+        self.send_header("X-Robots-Tag", NOINDEX)
+        super().end_headers()
+
+    def send_bytes(self, code, body, content_type):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def html_file(self, path):
+        """The HTML file a GET for path serves, or None (directories without a trailing slash
+        are left to the normal redirect)."""
+        fs_path = self.translate_path(path)
+        if os.path.isdir(fs_path):
+            if not path.endswith("/"):
+                return None
+            fs_path = os.path.join(fs_path, "index.html")
+        return fs_path if fs_path.endswith(".html") and os.path.isfile(fs_path) else None
 
     def translate_path(self, path):
         path = path.split("?", 1)[0].split("#", 1)[0]
@@ -109,6 +181,17 @@ class DevHandler(http.server.SimpleHTTPRequestHandler):
                 return with_html
         return translated
 
+    def do_GET(self):
+        path = self.path.split("?", 1)[0].split("#", 1)[0]
+        if path == "/robots.txt":
+            return self.send_bytes(200, LOCAL_ROBOTS.encode("utf-8"), "text/plain; charset=utf-8")
+        page = self.html_file(path)
+        if page:
+            with open(page, "rb") as f:
+                body = add_noindex_meta(f.read())
+            return self.send_bytes(200, body, "text/html; charset=utf-8")
+        return super().do_GET()
+
     def send_error(self, code, message=None, explain=None):
         # GitHub Pages serves 404.html for any missing path in production;
         # SimpleHTTPRequestHandler has no equivalent, so without this a 404
@@ -117,12 +200,8 @@ class DevHandler(http.server.SimpleHTTPRequestHandler):
             not_found = os.path.join(WEB_DIR, "404.html")
             if os.path.isfile(not_found):
                 with open(not_found, "rb") as f:
-                    body = f.read()
-                self.send_response(404)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                    body = add_noindex_meta(f.read())
+                self.send_bytes(404, body, "text/html; charset=utf-8")
                 return
         super().send_error(code, message, explain)
 
@@ -131,10 +210,19 @@ class DevHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
-    port, dev_mode = parse_args(sys.argv[1:])
+    port, dev_mode, host = parse_args(sys.argv[1:])
     write_dev_config(dev_mode, port)
 
     print("TWRAR Website running at http://127.0.0.1:%d" % port)
+    if host == "0.0.0.0":
+        ips = lan_addresses()
+        if ips:
+            print("On your local network (--lan), open one of these on the other device:")
+            for ip in ips:
+                print("  http://%s:%d" % (ip, port))
+        else:
+            print("Listening on all interfaces (--lan), but no LAN IPv4 address was found.")
+    print("This local copy sends noindex, nofollow on every response, and its robots.txt has no sitemap.")
     if dev_mode:
         print("DEV_MODE forced on for this run - Engine/Website content is served")
         print("from %s instead of GitHub." % PARENT_DIR)
@@ -144,7 +232,7 @@ def main():
     else:
         print("DEV_MODE off for this run - Engine/Website content is fetched live from GitHub, same as production.")
 
-    with socketserver.TCPServer(("127.0.0.1", port), DevHandler) as httpd:
+    with socketserver.TCPServer((host, port), DevHandler) as httpd:
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

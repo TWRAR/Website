@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging, test]
   pull_request:
-    branches: [main]
+    branches: [main, staging, test]
 
 jobs:
   test:
@@ -19,6 +19,15 @@ jobs:
 
       - name: Run unit tests
         run: node --test
+
+      - name: Run Python tests
+        run: python3 -m unittest discover -s tests -p "test_*.py"
+
+      - name: Check generated files and the version
+        run: |
+          python3 scripts/build-sitemap.py --check
+          python3 scripts/build-head.py --check
+          bash tests/version.sh
 
   html-validate:
     name: HTML validation
